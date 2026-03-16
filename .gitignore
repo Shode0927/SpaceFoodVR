@@ -19,3 +19,4 @@ PerformanceTestRun*.*
 StreamingAssets*
 buildInfo.txt
 Packages/packages-lock.json
+passthroughcamera_BurstDebugInformation_DoNotShip/
