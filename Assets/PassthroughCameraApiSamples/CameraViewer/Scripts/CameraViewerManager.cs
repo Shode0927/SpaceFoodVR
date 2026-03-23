@@ -18,6 +18,10 @@ namespace PassthroughCameraSamples.CameraViewer
 
         private IEnumerator Start()
         {
+            // カメラビューアUI（白いパネルと許可テキスト）を非表示
+            if (m_image != null)  m_image.gameObject.SetActive(false);
+            if (m_debugText != null) m_debugText.gameObject.SetActive(false);
+
             var supportedResolutions = PassthroughCameraAccess.GetSupportedResolutions(PassthroughCameraAccess.CameraPositionType.Left);
             Assert.IsNotNull(supportedResolutions, nameof(supportedResolutions));
             Debug.Log($"PassthroughCameraAccess.GetSupportedResolutions(): {string.Join(", ", supportedResolutions)}");
@@ -26,10 +30,9 @@ namespace PassthroughCameraSamples.CameraViewer
             {
                 yield return null;
             }
-            // Set texture to the RawImage Ui element
             m_image.texture = m_cameraAccess.GetTexture();
         }
 
-        private void Update() => m_debugText.text = OVRPermissionsRequester.IsPermissionGranted(OVRPermissionsRequester.Permission.PassthroughCameraAccess) ? "Permission granted." : "No permission granted.";
+        private void Update() { }
     }
 }

@@ -21,6 +21,10 @@ namespace PassthroughCameraSamples.SpaceFoodVR
         [SerializeField] private float m_foodSpawnRadius = 0.6f;
         [SerializeField] private int m_foodCount = 3;
 
+        [Header("Space Food Plate (Optional)")]
+        [Tooltip("皿オブジェクト。セットすると食べ物を自動的に皿へ引き寄せる")]
+        [SerializeField] private SpaceFoodPlate m_plate;
+
         [Header("UI (Optional)")]
         [SerializeField] private UnityEngine.UI.Text m_statusText;
 
@@ -45,6 +49,10 @@ namespace PassthroughCameraSamples.SpaceFoodVR
                 yield break;
             }
 
+            // PassthroughCameraAccess プレファブ内のサンプルUI（許可表示パネル等）を非表示
+            foreach (var canvas in m_cameraAccess.GetComponentsInChildren<Canvas>(true))
+                canvas.gameObject.SetActive(false);
+
             // MarkerTracker / WaterSphereSpawner も自動検索
             m_markerTracker = FindFirstObjectByType<MarkerTracker>();
             m_waterSphereSpawner = FindFirstObjectByType<WaterSphereSpawner>();
@@ -55,7 +63,16 @@ namespace PassthroughCameraSamples.SpaceFoodVR
 
             SetStatus("カメラ起動待機中...");
             while (!m_cameraAccess.IsPlaying)
+            {
+                // 待機中も毎フレームUI非表示を維持（許可後に再表示される場合に対応）
+                foreach (var canvas in m_cameraAccess.GetComponentsInChildren<Canvas>(true))
+                    canvas.gameObject.SetActive(false);
                 yield return null;
+            }
+
+            // 起動完了後も念のため非表示
+            foreach (var canvas in m_cameraAccess.GetComponentsInChildren<Canvas>(true))
+                canvas.gameObject.SetActive(false);
 
             SetStatus("カメラ起動完了。宇宙食体験を準備中...");
 
@@ -95,6 +112,8 @@ namespace PassthroughCameraSamples.SpaceFoodVR
                 ? Camera.main.transform.position + Camera.main.transform.forward * 0.6f
                 : transform.position;
 
+            var foodItems = new List<SpaceFoodItem>();
+
             for (int i = 0; i < m_foodCount; i++)
             {
                 float angle = ((float)i / m_foodCount - 0.5f) * 120f;
@@ -105,9 +124,19 @@ namespace PassthroughCameraSamples.SpaceFoodVR
                 offset.y = Random.Range(-0.1f, 0.15f);
 
                 var food = Instantiate(prefab, center + offset, Quaternion.identity);
-                food.AddComponent<FloatAnimation>();
+
+                // SpaceFoodItem があれば優先使用、なければ FloatAnimation にフォールバック
+                var item = food.GetComponent<SpaceFoodItem>();
+                if (item == null)
+                    item = food.AddComponent<SpaceFoodItem>();
+                foodItems.Add(item);
+
                 m_spawnedFoods.Add(food);
             }
+
+            // 皿がセットされていれば食べ物を登録（皿が自動引き寄せを管理）
+            if (m_plate != null)
+                m_plate.RegisterFoods(foodItems);
         }
 
         private void RespawnFoods()
